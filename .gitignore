@@ -1,0 +1,7 @@
+.venv/
+tmp/
+.ruff_cache/
+.sisyphus/
+__pycache__/
+*.pyc
+src/omo_rl.egg-info/

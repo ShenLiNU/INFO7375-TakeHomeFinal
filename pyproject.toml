@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "omo-rl"
+version = "0.1.0"
+description = "Simplified multi-agent orchestration simulator with reinforcement learning"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["reportlab>=4.0"]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

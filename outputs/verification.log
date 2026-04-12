@@ -1,0 +1,46 @@
+[run_all] reusing project-local virtual environment at C:\C\OpenCodeProjects\INFO7375 Final\.venv\Scripts\python.exe
+[run_all] install: C:\C\OpenCodeProjects\INFO7375 Final\.venv\Scripts\python.exe -m pip install -e .
+Obtaining file:///C:/C/OpenCodeProjects/INFO7375%20Final
+  Installing build dependencies: started
+  Installing build dependencies: finished with status 'done'
+  Checking if build backend supports build_editable: started
+  Checking if build backend supports build_editable: finished with status 'done'
+  Getting requirements to build editable: started
+  Getting requirements to build editable: finished with status 'done'
+  Preparing editable metadata (pyproject.toml): started
+  Preparing editable metadata (pyproject.toml): finished with status 'done'
+Requirement already satisfied: reportlab>=4.0 in c:\c\opencodeprojects\info7375 final\.venv\lib\site-packages (from omo-rl==0.1.0) (4.4.10)
+Requirement already satisfied: pillow>=9.0.0 in c:\c\opencodeprojects\info7375 final\.venv\lib\site-packages (from reportlab>=4.0->omo-rl==0.1.0) (12.2.0)
+Requirement already satisfied: charset-normalizer in c:\c\opencodeprojects\info7375 final\.venv\lib\site-packages (from reportlab>=4.0->omo-rl==0.1.0) (3.4.7)
+Building wheels for collected packages: omo-rl
+  Building editable for omo-rl (pyproject.toml): started
+  Building editable for omo-rl (pyproject.toml): finished with status 'done'
+  Created wheel for omo-rl: filename=omo_rl-0.1.0-0.editable-py3-none-any.whl size=2764 sha256=9333bed862c164af2ebf331f8615135f6ecbd21b9d7a78051274a9f0f717e06d
+  Stored in directory: C:\Users\34368\AppData\Local\Temp\pip-ephem-wheel-cache-b84m3149\wheels\0b\7a\9e\c1ed9d7607cac40decab6019ed2931da5628720e8035e2c9e8
+Successfully built omo-rl
+Installing collected packages: omo-rl
+  Attempting uninstall: omo-rl
+    Found existing installation: omo-rl 0.1.0
+    Uninstalling omo-rl-0.1.0:
+      Successfully uninstalled omo-rl-0.1.0
+Successfully installed omo-rl-0.1.0
+
+[notice] A new release of pip is available: 25.3 -> 26.0.1
+[notice] To update, run: C:\C\OpenCodeProjects\INFO7375 Final\.venv\Scripts\python.exe -m pip install --upgrade pip
+[run_all] unit-tests: C:\C\OpenCodeProjects\INFO7375 Final\.venv\Scripts\python.exe -m unittest discover -s tests -v
+test_demo_command_prints_trace (test_cli.CliTests.test_demo_command_prints_trace) ... ok
+test_train_command_writes_summary_and_svg (test_cli.CliTests.test_train_command_writes_summary_and_svg) ... ok
+test_hard_task_needs_research_deep_work_and_verification (test_environment.EnvironmentTests.test_hard_task_needs_research_deep_work_and_verification) ... ok
+test_premature_verify_penalizes_episode_without_completion (test_environment.EnvironmentTests.test_premature_verify_penalizes_episode_without_completion) ... ok
+test_learning_policies_outperform_random_baseline (test_training.TrainingTests.test_learning_policies_outperform_random_baseline) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.258s
+
+OK
+[run_all] training: C:\C\OpenCodeProjects\INFO7375 Final\.venv\Scripts\python.exe -m omo_rl.cli train --episodes 300 --eval-tasks 80 --seed 7 --output-dir outputs
+[run_all] demo: C:\C\OpenCodeProjects\INFO7375 Final\.venv\Scripts\python.exe -m omo_rl.cli demo --episodes 300 --seed 7
+task=workflow:(1, 2, 1, 1) success=True reward=12.1
+trace=search -> deep -> verify
+[run_all] report: C:\C\OpenCodeProjects\INFO7375 Final\.venv\Scripts\python.exe C:\C\OpenCodeProjects\INFO7375 Final\scripts\build_final_report.py
+[run_all] complete

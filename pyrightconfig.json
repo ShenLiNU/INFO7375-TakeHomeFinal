@@ -1,0 +1,18 @@
+{
+  "include": ["src", "tests"],
+  "extraPaths": ["src"],
+  "venvPath": ".",
+  "venv": ".venv",
+  "pythonVersion": "3.14",
+  "typeCheckingMode": "basic",
+  "reportUnusedCallResult": false,
+  "reportUnusedImport": false,
+  "reportUnknownVariableType": false,
+  "reportUnknownParameterType": false,
+  "reportUnknownArgumentType": false,
+  "reportUnknownMemberType": false,
+  "reportAny": false,
+  "reportExplicitAny": false,
+  "reportUnannotatedClassAttribute": false,
+  "reportMissingParameterType": false
+}

@@ -1,0 +1,187 @@
+Take-Home Final: Reinforcement Learning for Agentic AI Systems
+Overview
+This take-home final challenges you to apply reinforcement learning concepts from our course to enhance the performance and capabilities of agentic AI systems. You will design, implement, and evaluate a learning mechanism that allows agents to improve through experience in a real-world application context.
+
+Project Options
+You may either:
+
+Integrate reinforcement learning into one of the Humanitarians.AI agentic frameworks (Dayhoff, Dewey, Madison, Mycroft, or Popper)
+Develop your own agentic AI system with reinforcement learning capabilities
+Core Requirements
+1. Reinforcement Learning Implementation (Choose TWO)
+You must implement at least TWO of the following reinforcement learning approaches:
+
+Value-Based Learning
+Q-Learning, SARSA, or DQN implementation
+State/action space design for agent behaviors
+Reward function engineering for agent improvement
+Policy Gradient Methods
+REINFORCE, PPO, A3C, or SAC implementation
+Policy parametrization for agent decision-making
+Advantage estimation techniques
+Multi-Agent Reinforcement Learning
+Coordinated learning across agent teams
+Reward sharing or competitive mechanisms
+Communication protocols between learning agents
+Exploration Strategies
+Thompson Sampling or UCB for discovery
+Contextual bandits for situation-aware exploration
+Intrinsic motivation mechanisms
+Meta-Learning or Transfer Learning
+Knowledge transfer between agent tasks
+Adaptation to new environments or domains
+Few-shot learning capabilities
+2. Integration with Agentic Systems
+Your reinforcement learning implementation must be integrated with one of the following types of agentic systems:
+
+Agent Orchestration Systems
+Learning optimal coordination between specialized agents
+Dynamic task allocation through reinforcement
+Team composition optimization
+Adaptive Tutorial Agents
+Learning personalized teaching strategies
+Optimizing question sequences through feedback
+Adapting difficulty based on learner performance
+Agentic Workflow Systems
+Learning optimal planning and execution sequences
+Tool selection optimization through experience
+Deadline and resource management learning
+Research or Analysis Agents
+Learning effective information gathering strategies
+Optimizing source evaluation through feedback
+Improving synthesis capabilities over time
+Deliverables
+1. Source Code and Documentation
+Complete implementation with clear code organization
+Documentation of reinforcement learning approach
+Installation and setup instructions
+Test environment or simulation framework
+2. Experimental Design and Results
+Clearly defined experimental methodology
+Performance metrics and evaluation criteria
+Learning curves and comparative analyses
+Visualizations of agent behavior improvement
+3. Technical Report
+Submit a comprehensive PDF report containing:
+
+System architecture diagram
+Mathematical formulation of your RL approach
+Detailed explanation of design choices
+Analysis of results with statistical validation
+Discussion of challenges and solutions
+Future improvements and research directions
+Ethical considerations in agentic learning
+4. Demonstration Materials
+10-minute video demonstration
+Sample interactions showing learning progress
+Before/after comparison of agent performance
+GitHub repository with complete materials
+Evaluation Criteria (100 points)
+Technical Implementation (40 points)
+Controller Design (10 points)
+Effectiveness of orchestration logic
+Quality of decision-making mechanisms
+Error handling and fallback strategies
+Communication protocols between agents
+Agent Integration (10 points)
+Role definition and specialization
+Task allocation effectiveness
+Memory implementation and usage
+Agent communication and collaboration
+Tool Implementation (10 points)
+Appropriate selection and integration of built-in tools
+Configuration and parameter optimization
+Error handling and edge case management
+Tool interaction with agents
+Custom Tool Development (10 points)
+Originality and usefulness of custom tool
+Code quality and implementation
+Documentation and usability
+Integration with overall system
+Results and Analysis (30 points)
+Learning Performance (15 points)
+Measurable improvement through learning
+Convergence to effective policies
+Stability of learning process
+Performance in varied environments
+Analysis Depth (15 points)
+Thorough analysis of learning dynamics
+Identification of strengths and limitations
+Connection to theoretical foundations
+Insights into agent learning mechanisms
+Documentation and Presentation (10 points)
+Technical Documentation (5 points)
+Clarity and completeness of technical explanations
+Quality of architecture diagrams
+Reproducibility of experiments
+Thorough code documentation
+Presentation Quality (5 points)
+Effectiveness of demonstration video
+Clarity of visualizations
+Professional communication of concepts
+Compelling demonstration of results
+Quality/Portfolio Score (20 points)
+This is a relative evaluation comparing your project to peers, with emphasis on real-world applicability and innovation:
+
+Bottom 25% (5 points)
+Meets basic requirements but lacks depth, innovation, or real-world relevance
+Basic agent implementation with minimal tool integration
+Limited error handling and simple agent interactions
+Superficial analysis and documentation
+26-50th percentile (10 points)
+Solid implementation with thoughtful agent design
+Functional tools with appropriate integration
+Clear agent interactions and basic orchestration
+Good documentation and reproducible implementation
+51-75th percentile (15 points)
+Strong technical implementation with clear real-world applications
+Sophisticated agent interactions and effective tool integration
+Comprehensive error handling and well-designed workflows
+Thorough analysis with consideration of practical constraints
+Professional documentation enabling team adoption
+Top 25% (20 points)
+Exceptional project demonstrating innovation, practical value, and technical excellence
+Novel application with demonstrable real-world impact
+Advanced agent orchestration with sophisticated decision-making
+Unique custom tools that significantly enhance capabilities
+Production-ready implementation with attention to scalability
+Rigorous comparative analysis against existing solutions
+Exceptional presentation that could convince stakeholders
+What Determines Your Quantile?
+Real-World Relevance & Impact (Primary Factor)
+
+Does your agentic system solve an actual problem people face?
+How significant is the improvement over existing solutions?
+Could this be deployed in a real production environment?
+Technical Sophistication
+
+Novel approaches to agent orchestration that go beyond basic implementation
+Thoughtful handling of edge cases and system limitations
+Rigorous evaluation methodologies that simulate real usage
+Innovation & Creativity
+
+Unique applications or domains not commonly explored
+Creative solutions to known challenges in multi-agent systems
+Unexpected or insightful findings that contribute to the field
+Polish & Professionalism
+
+Clear, compelling presentation of your work
+Thorough documentation that would enable team adoption
+Attention to ethical considerations and limitations
+Project Suggestions
+Here are specific project ideas leveraging Humanitarians.AI frameworks:
+
+1. Dewey Framework Enhancement
+Implement reinforcement learning for Tutorial Agents that learn optimal scaffolding strategies through student interactions. Use policy gradients to optimize question sequences and difficulty progression based on learner feedback.
+
+2. Madison Intelligence Agent Optimization
+Develop a reinforcement learning system for Madison's Intelligence Agents to optimize data collection and insight generation strategies. Implement contextual bandits to balance exploration of new information sources with exploitation of reliable channels.
+
+3. Dayhoff Adaptive Analysis System
+Create a multi-agent reinforcement learning system for Dayhoff's Genomic Analysis Agents to collaboratively improve pattern recognition in biological data. Implement transfer learning between related biological analysis tasks.
+
+4. Mycroft Investment Strategy Learning
+Design a reinforcement learning framework for Mycroft's Portfolio Agents to adapt investment strategies based on market feedback. Implement DQN or SAC to optimize portfolio allocation across AI companies.
+
+5. Popper Framework Validation Learning
+Develop a reinforcement learning system for Popper's validation agents to learn optimal testing strategies for AI systems. Implement UCB algorithms to balance testing effort across different potential weaknesses.
