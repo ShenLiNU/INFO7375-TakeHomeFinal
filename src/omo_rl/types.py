@@ -103,6 +103,7 @@ class ExperimentConfig(TypedDict):
     train_episodes: int
     eval_tasks: int
     seed: int
+    aggregate_seeds: list[int]
     approaches: list[str]
 
 
@@ -115,3 +116,30 @@ class ExperimentResult(TypedDict):
     config: ExperimentConfig
     training_curves: TrainingCurves
     evaluation: dict[str, EvaluationPayload]
+    aggregate: "AggregatePayload"
+
+
+class ConfidenceInterval(TypedDict):
+    low: float
+    high: float
+
+
+class AggregatePolicyStats(TypedDict):
+    mean_reward_std: float
+    mean_reward_ci: ConfidenceInterval
+    success_rate_std: float
+    success_rate_ci: ConfidenceInterval
+    average_steps_std: float
+    average_steps_ci: ConfidenceInterval
+
+
+class SeedEvaluation(TypedDict):
+    seed: int
+    benchmark_seed: int
+    evaluation: dict[str, EvaluationPayload]
+
+
+class AggregatePayload(TypedDict):
+    seeds: list[int]
+    per_seed: list[SeedEvaluation]
+    statistics: dict[str, AggregatePolicyStats]

@@ -2,7 +2,7 @@
 
 ## Overview
 
-This project models a simplified orchestration harness inspired by `oh-my-openagent`, but turns it into a clean RL benchmark. The system simulates a planner/router/worker/verifier team using mocked tool interactions and trains two reinforcement learning approaches: tabular Q-learning for full workflow sequencing and a UCB contextual router for first-step specialist selection.
+This project models a simplified orchestration harness inspired by `oh-my-openagent`, but turns it into a clean RL benchmark. The system simulates a planner/router/worker/verifier team using mocked tool interactions and trains two reinforcement learning approaches: double Q-learning for full workflow sequencing and a UCB contextual router for first-step specialist selection.
 
 ---
 
@@ -77,11 +77,11 @@ Implements five policy variants for action selection:
   3. If implementation < target → `QUICK` or `DEEP` (build)
   4. Else → `VERIFY` (attempt completion)
 
-**C. QLearningPolicy** (tabular RL)
-- Maintains Q-table: `Q(state, action) → value`
+**C. QLearningPolicy** (double-table RL)
+- Maintains two value tables: `Q_A(state, action)` and `Q_B(state, action)`
 - Parameters: `α=0.25` (learning rate), `γ=0.9` (discount), `ε=0.2` (exploration)
-- Uses ε-greedy: random action with probability ε, else best Q-value
-- Q-update rule: `Q(s,a) ← Q(s,a) + α[r + γ·max_a' Q(s',a') - Q(s,a)]`
+- Uses ε-greedy: random action with probability ε, else best combined value
+- Double update rule alternates target selection and evaluation across the two tables to reduce optimistic bias
 - Falls back to heuristic policy when Q-values are tied
 
 **D. UCBBanditPolicy** (contextual bandit)
@@ -101,12 +101,12 @@ run_episode(env, policy, task) → EpisodeResult
 - Loops: select action → step → accumulate reward until done
 - Returns policy name, task ID, total reward, success flag, step count, action trace
 
-**B. Q-Learning Training**
+**B. Value-Based Training**
 ```python
 train_q_learning(episodes, seed) → (QLearningPolicy, reward_curve)
 ```
 - Creates fresh policy
-- For each episode: create task, run episode with online Q-updates after each step
+- For each episode: create task, run episode with online double-table updates after each step
 - Records per-episode total reward
 - Sets ε=0 (greedy) for evaluation
 
@@ -136,7 +136,7 @@ run_experiment(train_episodes, eval_tasks, seed) → ExperimentResult
 2. Train UCB router policy
 3. Generate benchmark evaluation tasks
 4. Evaluate all policies (random, Q-learning, UCB)
-5. Bundle into JSON-serializable result dict
+5. Bundle per-seed and aggregate summaries into a JSON-serializable result dict
 
 ### 5. Reporting (`reporting.py`)
 
@@ -229,13 +229,15 @@ omo_rl.cli demo --episodes 300 --seed 7
 **Unit Tests** (`tests/`):
 - `test_environment.py`: Environment state transitions, reward calculation, verification logic
 - `test_training.py`: Episode running, policy evaluation, experiment bundling
+- `test_policies.py`: Double Q-learning update semantics and heuristic fallback behavior
 - `test_cli.py`: CLI argument parsing, command execution
+- `test_report_builder.py`: Report-source validation and PDF generation behavior
 
 **Integration Test** (`scripts/run_all.py`):
 1. Creates/isolates virtual environment
 2. Installs package in editable mode
 3. Runs all unit tests
-4. Trains both RL approaches
+4. Trains both RL approaches across the fixed aggregate seed bundle
 5. Generates outputs (JSON, SVG)
 6. Runs demo episode
 7. Records full log to `outputs/verification.log`

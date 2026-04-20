@@ -72,7 +72,17 @@ class QLearningPolicy:
         self.epsilon = epsilon
         self.rng = random.Random(seed)
         self.heuristic = HeuristicCompletionPolicy()
-        self.q_values: dict[tuple[Observation, AgentAction], float] = defaultdict(float)
+        self.q_values_a: dict[tuple[Observation, AgentAction], float] = defaultdict(float)
+        self.q_values_b: dict[tuple[Observation, AgentAction], float] = defaultdict(float)
+
+    @property
+    def q_values(self) -> dict[tuple[Observation, AgentAction], float]:
+        combined: dict[tuple[Observation, AgentAction], float] = defaultdict(float)
+        for key, value in self.q_values_a.items():
+            combined[key] += value
+        for key, value in self.q_values_b.items():
+            combined[key] += value
+        return combined
 
     def select_action(self, state: Observation, task: TaskProfile) -> AgentAction:
         if self.rng.random() < self.epsilon:
@@ -80,10 +90,24 @@ class QLearningPolicy:
         return self.best_action(state, task)
 
     def best_action(self, state: Observation, task: TaskProfile) -> AgentAction:
-        values = [self.q_values[(state, action)] for action in ALL_ACTIONS]
+        values = [self._combined_value(state, action) for action in ALL_ACTIONS]
         if max(values) == min(values):
             return self.heuristic.select_action(state, task)
-        return max(ALL_ACTIONS, key=lambda action: self.q_values[(state, action)])
+        return max(ALL_ACTIONS, key=lambda action: self._combined_value(state, action))
+
+    def _combined_value(self, state: Observation, action: AgentAction) -> float:
+        return self.q_values_a[(state, action)] + self.q_values_b[(state, action)]
+
+    def _best_action_from_table(
+        self,
+        state: Observation,
+        task: TaskProfile,
+        table: dict[tuple[Observation, AgentAction], float],
+    ) -> AgentAction:
+        values = [table[(state, action)] for action in ALL_ACTIONS]
+        if max(values) == min(values):
+            return self.heuristic.select_action(state, task)
+        return max(ALL_ACTIONS, key=lambda action: table[(state, action)])
 
     def update(
         self,
@@ -94,14 +118,16 @@ class QLearningPolicy:
         done: bool,
         task: TaskProfile,
     ) -> None:
-        current = self.q_values[(state, action)]
-        future = (
-            0.0
-            if done
-            else self.q_values[(next_state, self.best_action(next_state, task))]
-        )
+        update_first_table = self.rng.random() < 0.5
+        selected = self.q_values_a if update_first_table else self.q_values_b
+        other = self.q_values_b if update_first_table else self.q_values_a
+        current = selected[(state, action)]
+        future = 0.0
+        if not done:
+            next_action = self._best_action_from_table(next_state, task, selected)
+            future = other[(next_state, next_action)]
         target = reward + self.gamma * future
-        self.q_values[(state, action)] = current + self.alpha * (target - current)
+        selected[(state, action)] = current + self.alpha * (target - current)
 
 
 class UCBBanditPolicy:

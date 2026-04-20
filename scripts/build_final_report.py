@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from statistics import mean
 
 from reportlab.graphics.shapes import Drawing, Line, PolyLine, Rect, String
 from reportlab.lib import colors
@@ -24,6 +25,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MARKDOWN_PATH = ROOT / "docs" / "final_report.md"
 OUTPUT_PATH = ROOT / "docs" / "final_report.pdf"
 SUMMARY_PATH = ROOT / "outputs" / "summary.json"
+PLACEHOLDER_PATTERN = re.compile(r"\{\{[^}]+\}\}")
 
 
 def escape_text(text: str) -> str:
@@ -35,6 +37,12 @@ def inline_markup(text: str) -> str:
     text = re.sub(r"`([^`]+)`", r'<font face="Courier">\1</font>', text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", text)
     return text
+
+
+def validate_markdown_source(markdown_text: str) -> None:
+    match = PLACEHOLDER_PATTERN.search(markdown_text)
+    if match is not None:
+        raise ValueError(f"Unresolved placeholder found in report source: {match.group(0)}")
 
 
 def parse_table(lines: list[str], start: int) -> tuple[list[list[str]], int]:
@@ -49,8 +57,12 @@ def parse_table(lines: list[str], start: int) -> tuple[list[list[str]], int]:
     return rows, idx
 
 
+def load_summary(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def make_chart(summary_path: Path) -> Drawing:
-    data = json.loads(summary_path.read_text(encoding="utf-8"))
+    data = load_summary(summary_path)
     q_curve = data["training_curves"]["q_learning"]
     ucb_curve = data["training_curves"]["ucb_router"]
     width = 500
@@ -214,6 +226,94 @@ def make_architecture_figure() -> Drawing:
     return drawing
 
 
+def format_interval(interval: dict[str, float]) -> str:
+    return f"[{interval['low']:.4f}, {interval['high']:.4f}]"
+
+
+def policy_display_name(policy_name: str) -> str:
+    labels = {
+        "random": "Random",
+        "q_learning": "Double Q-learning",
+        "ucb_router": "UCB contextual routing",
+    }
+    return labels.get(policy_name, policy_name.replace("_", " ").title())
+
+
+def format_percentage(value: float) -> str:
+    return f"{value * 100:.2f}%"
+
+
+def make_results_table(summary_path: Path, styles) -> Table:
+    summary = load_summary(summary_path)
+    aggregate = summary.get("aggregate", {})
+    stats = aggregate.get("statistics", {})
+    rows = [["Policy", "Mean reward", "95% CI", "Success rate", "95% CI", "Avg. steps", "95% CI"]]
+    for policy_name in ("random", "q_learning", "ucb_router"):
+        payload = summary["evaluation"][policy_name]
+        policy_stats = stats.get(policy_name, {})
+        rows.append(
+            [
+                policy_display_name(policy_name),
+                f"{float(payload['mean_reward']):.4f}",
+                format_interval(policy_stats["mean_reward_ci"]) if "mean_reward_ci" in policy_stats else "-",
+                format_percentage(float(payload["success_rate"])),
+                format_interval(policy_stats["success_rate_ci"]) if "success_rate_ci" in policy_stats else "-",
+                f"{float(payload['average_steps']):.2f}",
+                format_interval(policy_stats["average_steps_ci"]) if "average_steps_ci" in policy_stats else "-",
+            ]
+        )
+    table = Table(
+        [
+            [Paragraph(inline_markup(cell), styles["ReportBody"]) for cell in row]
+            for row in rows
+        ],
+        hAlign="LEFT",
+    )
+    table.setStyle(
+        TableStyle(
+            [
+                ("BACKGROUND", (0, 0), (-1, 0), colors.HexColor("#e5e7eb")),
+                ("TEXTCOLOR", (0, 0), (-1, 0), colors.HexColor("#111827")),
+                ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#cbd5e1")),
+                ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                ("FONTNAME", (0, 1), (-1, -1), "Helvetica"),
+                ("FONTSIZE", (0, 0), (-1, -1), 8.8),
+                ("LEADING", (0, 0), (-1, -1), 10.5),
+                ("LEFTPADDING", (0, 0), (-1, -1), 4),
+                ("RIGHTPADDING", (0, 0), (-1, -1), 4),
+                ("TOPPADDING", (0, 0), (-1, -1), 3),
+                ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+            ]
+        )
+    )
+    return table
+
+
+def build_results_highlights(summary_path: Path) -> list[str]:
+    summary = load_summary(summary_path)
+    evaluation = summary["evaluation"]
+    aggregate = summary.get("aggregate", {})
+    seeds = aggregate.get("seeds", [summary["config"].get("seed", 0)])
+    random_payload = evaluation["random"]
+    q_payload = evaluation["q_learning"]
+    ucb_payload = evaluation["ucb_router"]
+    best_policy_name = max(
+        ("q_learning", "ucb_router"),
+        key=lambda name: float(evaluation[name]["mean_reward"]),
+    )
+    best_payload = evaluation[best_policy_name]
+    q_curve = list(summary["training_curves"]["q_learning"])
+    ucb_curve = list(summary["training_curves"]["ucb_router"])
+    return [
+        f"The aggregate run covers {len(seeds)} fixed training seeds and records seed-level variation in the generated summary artifact.",
+        f"Double Q-learning improves mean reward by {float(q_payload['mean_reward']) - float(random_payload['mean_reward']):.4f} points over the random baseline and raises success rate by {format_percentage(float(q_payload['success_rate']) - float(random_payload['success_rate']))}.",
+        f"UCB contextual routing improves mean reward by {float(ucb_payload['mean_reward']) - float(random_payload['mean_reward']):.4f} points over the random baseline and raises success rate by {format_percentage(float(ucb_payload['success_rate']) - float(random_payload['success_rate']))}.",
+        f"{policy_display_name(best_policy_name)} achieves the strongest aggregate mean reward at {float(best_payload['mean_reward']):.4f} with an average of {float(best_payload['average_steps']):.2f} steps.",
+        f"The aggregate learning curves remain distinct: double Q-learning averages {mean(q_curve[:20]):.4f} over the first 20 episodes and {mean(q_curve[-20:]):.4f} over the last 20, while UCB routing averages {mean(ucb_curve[:20]):.4f} and {mean(ucb_curve[-20:]):.4f} over the same windows.",
+    ]
+
+
 def build_flowables() -> list:
     styles = getSampleStyleSheet()
     styles.add(
@@ -288,7 +388,9 @@ def build_flowables() -> list:
         )
     )
 
-    lines = MARKDOWN_PATH.read_text(encoding="utf-8").splitlines()
+    markdown_text = MARKDOWN_PATH.read_text(encoding="utf-8")
+    validate_markdown_source(markdown_text)
+    lines = markdown_text.splitlines()
     flowables = []
     idx = 0
     while idx < len(lines):
@@ -296,20 +398,6 @@ def build_flowables() -> list:
         stripped = line.strip()
 
         if not stripped:
-            idx += 1
-            continue
-
-        if stripped == "{{learning_curves_chart}}":
-            flowables.append(Spacer(1, 4))
-            flowables.append(make_chart(SUMMARY_PATH))
-            flowables.append(Spacer(1, 8))
-            idx += 1
-            continue
-
-        if stripped == "{{architecture_diagram}}":
-            flowables.append(Spacer(1, 4))
-            flowables.append(make_architecture_figure())
-            flowables.append(Spacer(1, 8))
             idx += 1
             continue
 
@@ -392,14 +480,34 @@ def build_flowables() -> list:
             candidate = lines[idx].rstrip()
             candidate_stripped = candidate.strip()
             if not candidate_stripped or candidate_stripped.startswith(
-                ("#", "- ", "```", "|", "{{learning_curves_chart}}")
+                ("#", "- ", "```", "|")
             ):
                 break
             paragraph_lines.append(candidate_stripped)
             idx += 1
-        flowables.append(
-            Paragraph(inline_markup(" ".join(paragraph_lines)), styles["ReportBody"])
-        )
+        paragraph_text = " ".join(paragraph_lines)
+        flowables.append(Paragraph(inline_markup(paragraph_text), styles["ReportBody"]))
+        if "The PDF version embeds a generated architecture figure" in paragraph_text:
+            flowables.append(Spacer(1, 4))
+            flowables.append(make_architecture_figure())
+            flowables.append(Spacer(1, 8))
+        if "The PDF version includes the same learning-curve view as an embedded figure" in paragraph_text:
+            flowables.append(Spacer(1, 4))
+            flowables.append(make_chart(SUMMARY_PATH))
+            flowables.append(Spacer(1, 8))
+        if "The benchmark table below is generated directly from `outputs/summary.json`." in paragraph_text:
+            flowables.append(Spacer(1, 4))
+            flowables.append(make_results_table(SUMMARY_PATH, styles))
+            flowables.append(Spacer(1, 8))
+        if "Key observations from the aggregated run are listed below." in paragraph_text:
+            for bullet in build_results_highlights(SUMMARY_PATH):
+                flowables.append(
+                    Paragraph(
+                        inline_markup(bullet),
+                        styles["ReportBullet"],
+                        bulletText="-",
+                    )
+                )
 
     return flowables
 

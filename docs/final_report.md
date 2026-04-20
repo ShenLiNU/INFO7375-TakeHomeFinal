@@ -2,15 +2,13 @@
 
 ## OMO RL Final Project
 
-This project is a simplified, oh-my-openagent-inspired orchestration simulator that turns multi-agent workflow routing into a reinforcement learning benchmark. The system models a planner-router-worker-verifier loop, keeps all execution local, and evaluates two learning strategies: tabular Q-learning for full workflow control and UCB contextual routing for the first dispatch decision.
+This project is a simplified, oh-my-openagent-inspired orchestration simulator that turns multi-agent workflow routing into a reinforcement learning benchmark. The system models a planner-router-worker-verifier loop, keeps all execution local, and evaluates two learning strategies: double Q-learning for full workflow control and UCB contextual routing for the first dispatch decision.
 
 ## 1. System Architecture
 
 The live implementation is split into a small set of focused modules. The environment generates synthetic benchmark tasks, the policies choose actions, the training loop runs episodes and evaluation, and the reporting layer writes the experiment artifacts.
 
-The standalone architecture artifact for submission is `docs/architecture.svg`, while `docs/architecture.md` explains how each diagram component maps to the live codebase.
-
-{{architecture_diagram}}
+The standalone architecture artifact for submission is `docs/architecture.svg`, while `docs/architecture.md` explains how each diagram component maps to the live codebase. The PDF version embeds a generated architecture figure aligned with the same module boundaries.
 
 ```text
 benchmark_tasks(seed, count)
@@ -63,15 +61,16 @@ The task context used by the contextual router is the 4-tuple:
 c = (difficulty, research_need, verification_need, time_pressure)
 ```
 
-### 2.2 Q-learning
+### 2.2 Double Q-learning
 
-The tabular Q-learning policy learns a value function over state-action pairs. During training it uses epsilon-greedy exploration, then switches to greedy evaluation after learning.
+The value-based controller uses a double-table variant of Q-learning. During training it keeps two tabular estimators, uses epsilon-greedy exploration, and switches to greedy evaluation after learning.
 
 ```text
-Q(s, a) <- Q(s, a) + alpha * [r + gamma * max_a' Q(s', a') - Q(s, a)]
+Q_A(s, a) <- Q_A(s, a) + alpha * [r + gamma * Q_B(s', argmax_a' Q_A(s', a')) - Q_A(s, a)]
+Q_B(s, a) <- Q_B(s, a) + alpha * [r + gamma * Q_A(s', argmax_a' Q_B(s', a')) - Q_B(s, a)]
 ```
 
-In this project, the learning rate is alpha = 0.25, the discount factor is gamma = 0.9, and the training exploration rate is epsilon = 0.2.
+In this project, the learning rate is alpha = 0.25, the discount factor is gamma = 0.9, and the training exploration rate is epsilon = 0.2. Action selection uses the combined score from both tables, while each update step writes to only one table and evaluates the next-state target through the other.
 
 ### 2.3 UCB contextual routing
 
@@ -103,7 +102,8 @@ This design encourages efficient progress, discourages premature verification, a
 - `search`, `quick`, and `deep` represent distinct cost and progress tradeoffs, so the policy must learn when shallow work is enough and when deeper work is worth the extra cost.
 - Verification is explicit, not implicit, because the project needs a clear success gate and a realistic failure mode for premature stopping.
 - The UCB method only controls the first dispatch, because the biggest uncertainty in this benchmark is the opening move, while the rest of the workflow can be completed with a stable heuristic.
-- Q-learning falls back to the heuristic completion policy when action values are tied, which reduces early training churn and makes the first learned policy usable sooner.
+- The value-based learner falls back to the heuristic completion policy when action values are tied, which reduces early training churn and keeps early episodes stable.
+- Double-table updates reduce the optimistic bias of a single-table bootstrap target without changing the compact state or action space.
 
 ## 4. Experimental Methodology
 
@@ -113,59 +113,41 @@ The experiment is fully local and reproducible.
 | --- | --- |
 | Training episodes | 300 |
 | Evaluation tasks | 80 |
-| Training seed | 7 |
-| Evaluation benchmark seed | 106 |
-| Approaches | Q-learning, UCB contextual routing |
+| Aggregate training seeds | 7, 19, 31, 43, 55 |
+| Held-out benchmark seeds | 106, 118, 130, 142, 154 |
+| Approaches | Double Q-learning, UCB contextual routing |
 
 The evaluation protocol is:
 
-- Train Q-learning on 300 generated tasks with seed 7.
-- Train the UCB router on 300 generated tasks with seed 8.
-- Evaluate both learned policies on the same held-out benchmark of 80 tasks generated with seed 106.
-- Compare each learned policy against a random baseline on the same benchmark.
-- Record rewards, success rates, average steps, and full reward traces in `outputs/summary.json`.
+- Train one double Q-learning controller and one UCB router for each fixed seed in the aggregate bundle.
+- Evaluate each learned policy on its matching held-out benchmark of 80 tasks generated from the corresponding benchmark seed.
+- Compare each learned policy against a random baseline on the same benchmark tasks for that seed.
+- Aggregate mean reward, success rate, and average steps across the fixed seed bundle.
+- Record the aggregate statistics, confidence intervals, per-seed summaries, and reward traces in `outputs/summary.json`.
 
-The learning curve visualization is written to `outputs/learning_curves.svg` and shows the full 300-episode reward trace for both methods.
-
-{{learning_curves_chart}}
+The learning curve visualization is written to `outputs/learning_curves.svg` and shows the full 300-episode reward trace for both methods. The PDF version includes the same learning-curve view as an embedded figure generated from `outputs/summary.json`.
 
 ## 5. Results and Statistical Validation
 
-The table below reports the benchmark results from `outputs/summary.json`. Mean reward confidence intervals use a 95 percent t interval. Success rate confidence intervals use a 95 percent Wilson interval.
+The benchmark table below is generated directly from `outputs/summary.json`. Mean reward, success rate, and average-step intervals summarize variation across the fixed seed bundle using the stored aggregate statistics.
 
-| Policy | Mean reward | 95% CI | Success rate | 95% CI | Avg. steps |
-| --- | --- | --- | --- | --- | --- |
-| Random | -4.3338 | [-5.9560, -2.7115] | 16.25% | [9.75%, 25.84%] | 5.90 |
-| Q-learning | 5.7363 | [4.0854, 7.3871] | 60.00% | [49.05%, 70.04%] | 4.95 |
-| UCB contextual routing | 10.9887 | [10.7213, 11.2562] | 100.00% | [95.42%, 100.00%] | 4.20 |
+Key observations from the aggregated run are listed below.
 
-Concrete takeaways from the live run:
-
-- Q-learning improved mean reward by 10.0701 points over the random baseline and raised success rate by 43.75 percentage points.
-- UCB contextual routing improved mean reward by 15.3225 points over the random baseline and raised success rate by 83.75 percentage points.
-- UCB also used fewer steps on average, 4.20 versus 5.90 for the random baseline, which shows better workflow efficiency.
-- The mean reward intervals are clearly separated, which supports the conclusion that both learned methods outperform the random baseline on this benchmark.
-
-The training curves show different learning dynamics:
-
-- Q-learning was useful but noisy, with a first-20-episode mean of 7.48, a last-20-episode mean of 5.515, and a final episode reward of -2.3.
-- UCB routing was stable, with a first-20-episode mean of 10.72, a last-20-episode mean of 10.715, and a final episode reward of 9.2.
-
-A qualitative example from `outputs/verification.log` shows the demo policy solving a workflow task with the trace `search -> deep -> verify` and reward 12.1.
+A qualitative example from `outputs/verification.log` shows the demo policy solving a workflow task with the trace `search -> search -> deep -> verify` and reward 12.0.
 
 ## 6. Challenges and Solutions
 
 - Sparse terminal feedback, solved by reward shaping that gives intermediate progress signals for search, quick work, and deep work.
 - Premature verification, solved by explicit penalties when the agent tries to stop before evidence, implementation, or defect requirements are satisfied.
-- Noisy Q-learning updates, solved by a compact state space and a heuristic tie-breaker during action selection.
+- Over-optimistic value updates, reduced by keeping two value tables and evaluating each bootstrap target through the opposite table.
 - Credit assignment for the router, solved by restricting UCB to the first action so the bandit only learns the hardest routing decision.
 - Keeping the project local and reproducible, solved by avoiding real LLM, MCP, or external service dependencies entirely.
 
 ## 7. Future Work
 
-- Add a policy gradient baseline such as REINFORCE or PPO to compare against the current value-based and bandit methods.
+- Add a policy gradient baseline such as REINFORCE to compare against the current value-based and bandit methods.
 - Expand the state space with richer task metadata, such as tool availability or agent specialization confidence.
-- Add more benchmark tasks and run multiple random seeds so the report can include variance across repeated trials.
+- Expand the aggregate seed bundle and compare whether the same policy ranking holds under broader task draws.
 - Replace the deterministic completion heuristic with a learned multi-step controller and measure whether end-to-end learning improves the final reward.
 - Add ablation studies for reward shaping, step budget, and exploration weight.
 - Add a stronger statistical comparison, such as paired bootstrap confidence intervals or a permutation test over episode returns.

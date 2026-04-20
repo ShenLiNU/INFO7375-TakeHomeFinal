@@ -18,6 +18,7 @@ def build_parser() -> argparse.ArgumentParser:
     _ = train.add_argument("--episodes", type=int, default=300)
     _ = train.add_argument("--eval-tasks", type=int, default=80)
     _ = train.add_argument("--seed", type=int, default=7)
+    _ = train.add_argument("--aggregate-seeds", type=int, nargs="+", default=None)
     _ = train.add_argument("--output-dir", type=Path, default=Path("outputs"))
 
     demo = subparsers.add_parser(
@@ -33,9 +34,13 @@ def run_train(args: argparse.Namespace) -> int:
     episodes = cast(int, getattr(args, "episodes"))
     eval_tasks = cast(int, getattr(args, "eval_tasks"))
     seed = cast(int, getattr(args, "seed"))
+    aggregate_seeds = cast(list[int] | None, getattr(args, "aggregate_seeds"))
     output_dir = cast(Path, getattr(args, "output_dir"))
     results: ExperimentResult = run_experiment(
-        train_episodes=episodes, eval_tasks=eval_tasks, seed=seed
+        train_episodes=episodes,
+        eval_tasks=eval_tasks,
+        seed=seed,
+        aggregate_seeds=tuple(aggregate_seeds) if aggregate_seeds is not None else None,
     )
     training_curves: TrainingCurves = results["training_curves"]
     write_json(output_dir / "summary.json", results)

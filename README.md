@@ -1,6 +1,6 @@
 # OMO RL
 
-`OMO RL` is a course-scale, `oh-my-openagent`-inspired orchestration simulator. It models a planner/router/worker/verifier team, uses mocked tool interactions, and trains two reinforcement learning approaches: tabular Q-learning for full workflow sequencing and a UCB contextual router for first-step specialist selection.
+`OMO RL` is a course-scale, `oh-my-openagent`-inspired orchestration simulator. It models a planner/router/worker/verifier team, uses mocked tool interactions, and trains two reinforcement learning approaches: double Q-learning for full workflow sequencing and a UCB contextual router for first-step specialist selection.
 
 This repository now includes the full non-video submission package for the final project: source code, reproducible experiment outputs, a standalone architecture artifact, and a technical report in both Markdown and PDF form.
 
@@ -27,6 +27,12 @@ If you do not want any manual setup, use the one-command runner below. It create
 
 Outputs are written to `outputs/summary.json` and `outputs/learning_curves.svg`.
 
+For the submission-grade aggregate evaluation bundle, run:
+
+```powershell
+& ".\.venv\Scripts\python.exe" -m omo_rl.cli train --episodes 300 --eval-tasks 80 --seed 7 --aggregate-seeds 7 19 31 43 55
+```
+
 ## Run a single demo episode
 
 ```powershell
@@ -51,7 +57,7 @@ Or, from any Python that can create a local virtual environment:
 python .\scripts\run_all.py
 ```
 
-This bootstraps `.venv` if needed, installs locally, runs unit tests, trains both RL approaches, writes `outputs/summary.json`, writes `outputs/learning_curves.svg`, runs one demo episode, rebuilds `docs/final_report.pdf`, and records the full workflow in `outputs/verification.log`.
+This bootstraps `.venv` if needed, installs locally, runs unit tests, trains both RL approaches across the fixed aggregate seed bundle, writes `outputs/summary.json`, writes `outputs/learning_curves.svg`, runs one demo episode, rebuilds `docs/final_report.pdf`, and records the full workflow in `outputs/verification.log`.
 
 ## Submission Artifacts
 
@@ -76,7 +82,7 @@ This reads `docs/final_report.md` and `outputs/summary.json`, then regenerates `
 ## Architecture
 
 - `src/omo_rl/environment.py`: task generation, state transitions, reward shaping, verification gates.
-- `src/omo_rl/policies.py`: random baseline, heuristic completion, Q-learning, UCB routing.
+- `src/omo_rl/policies.py`: random baseline, heuristic completion, double Q-learning, UCB routing.
 - `src/omo_rl/training.py`: training loops, policy evaluation, experiment bundle creation.
 - `src/omo_rl/reporting.py`: JSON and SVG artifact generation.
 - `src/omo_rl/cli.py`: project entrypoints for automated runs.
